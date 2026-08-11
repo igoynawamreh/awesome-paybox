@@ -1,0 +1,18 @@
+{
+  "name": "paybox-survey-rewards",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A 5-question survey that pays each respondent a fixed reward in USDC on Solana once they finish it.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "@paybox-sh/sdk": "^0.7.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

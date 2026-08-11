@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Paid Survey</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 560px; margin: 40px auto; padding: 0 16px; color: #1a1a1a; }
+  h1 { font-size: 1.4rem; }
+  fieldset { border: 1px solid #ddd; border-radius: 8px; padding: 16px; margin-bottom: 16px; }
+  legend { font-weight: 600; padding: 0 6px; }
+  label.option { display: block; margin: 6px 0; font-weight: normal; }
+  textarea, input[type="text"] { width: 100%; box-sizing: border-box; padding: 8px; border: 1px solid #ccc; border-radius: 6px; font-family: inherit; }
+  button { background: #111; color: #fff; border: none; padding: 12px 20px; border-radius: 6px; font-size: 1rem; cursor: pointer; }
+  button:disabled { background: #999; cursor: not-allowed; }
+  .reward-banner { background: #f0fdf4; border: 1px solid #bbf7d0; padding: 12px 16px; border-radius: 8px; margin-bottom: 20px; }
+  .hint { color: #666; font-size: 0.85rem; margin-top: 4px; }
+  #result { margin-top: 20px; padding: 16px; border-radius: 8px; }
+  #result.success { background: #f0fdf4; border: 1px solid #bbf7d0; }
+  #result.error { background: #fef2f2; border: 1px solid #fecaca; }
+</style>
+</head>
+<body>
+
+  <div class="reward-banner">
+    💰 Complete this survey and earn <strong id="rewardAmount">$1.00 USDC</strong> on the Solana network.
+  </div>
+
+  <h1>User Satisfaction Survey</h1>
+
+  <form id="surveyForm">
+    <fieldset>
+      <legend>1. How satisfied are you with our product?</legend>
+      <label class="option"><input type="radio" name="q1" value="1" required> 1 - Very dissatisfied</label>
+      <label class="option"><input type="radio" name="q1" value="2"> 2 - Dissatisfied</label>
+      <label class="option"><input type="radio" name="q1" value="3"> 3 - Neutral</label>
+      <label class="option"><input type="radio" name="q1" value="4"> 4 - Satisfied</label>
+      <label class="option"><input type="radio" name="q1" value="5"> 5 - Very satisfied</label>
+    </fieldset>
+
+    <fieldset>
+      <legend>2. How likely are you to recommend this product to a friend? (0-10)</legend>
+      <input type="number" name="q2" min="0" max="10" required />
+    </fieldset>
+
+    <fieldset>
+      <legend>3. What do you like most about this product?</legend>
+      <textarea name="q3" rows="3" required></textarea>
+    </fieldset>
+
+    <fieldset>
+      <legend>4. What do you think could be improved?</legend>
+      <textarea name="q4" rows="3" required></textarea>
+    </fieldset>
+
+    <fieldset>
+      <legend>5. How often do you use this product?</legend>
+      <label class="option"><input type="radio" name="q5" value="daily" required> Daily</label>
+      <label class="option"><input type="radio" name="q5" value="weekly"> Weekly</label>
+      <label class="option"><input type="radio" name="q5" value="monthly"> Monthly</label>
+      <label class="option"><input type="radio" name="q5" value="rarely"> Rarely</label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Your Solana wallet address (to receive the reward)</legend>
+      <input type="text" name="walletAddress" placeholder="e.g. 7xKXtg2CW87d97..." required pattern="[1-9A-HJ-NP-Za-km-z]{32,44}" />
+      <div class="hint">Double-check this address — the reward is sent automatically and cannot be reversed.</div>
+    </fieldset>
+
+    <button type="submit" id="submitBtn">Submit survey &amp; claim reward</button>
+  </form>
+
+  <div id="result" style="display:none;"></div>
+
+<script>
+  const form = document.getElementById('surveyForm');
+  const resultDiv = document.getElementById('result');
+  const submitBtn = document.getElementById('submitBtn');
+
+  fetch('/api/config')
+    .then((r) => r.json())
+    .then((cfg) => {
+      document.getElementById('rewardAmount').textContent = `$${cfg.rewardAmountUsd.toFixed(2)} USDC`;
+      if (cfg.dryRun) {
+        document.getElementById('rewardAmount').textContent += ' (preview mode — no real payout yet)';
+      }
+    })
+    .catch(() => {});
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Submitting...';
+
+    const formData = new FormData(form);
+    const payload = Object.fromEntries(formData.entries());
+
+    try {
+      const response = await fetch('/api/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await response.json();
+
+      resultDiv.style.display = 'block';
+      if (response.ok) {
+        resultDiv.className = 'success';
+        resultDiv.textContent = data.message;
+        form.style.display = 'none';
+      } else {
+        resultDiv.className = 'error';
+        resultDiv.textContent = data.error || 'Something went wrong. Please try again.';
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Submit survey & claim reward';
+      }
+    } catch (err) {
+      resultDiv.style.display = 'block';
+      resultDiv.className = 'error';
+      resultDiv.textContent = 'Could not connect to the server. Please try again.';
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Submit survey & claim reward';
+    }
+  });
+</script>
+</body>
+</html>

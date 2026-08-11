@@ -1,0 +1,17 @@
+{
+  "name": "paybox-portfolio-rebalancer",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Rebalances an EVM wallet (BTC/ETH/USDC) and a Solana wallet (SOL/USDC) independently, each to its own target allocation, via PayBox.",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "@paybox-sh/sdk": "^0.7.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

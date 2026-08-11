@@ -1,0 +1,15 @@
+{
+  "name": "paybox-hello-world",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "@paybox-sh/sdk": "^0.7.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
