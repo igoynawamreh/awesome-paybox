@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>FCFS Giveaway</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 480px; margin: 40px auto; padding: 0 16px; color: #1a1a1a; }
+  h1 { font-size: 1.4rem; margin-bottom: 4px; }
+  .subtitle { color: #666; margin-bottom: 24px; }
+
+  .timer-box { background: #111; color: #fff; border-radius: 10px; padding: 20px; text-align: center; margin-bottom: 20px; }
+  .timer-box .label { font-size: 0.8rem; opacity: 0.7; text-transform: uppercase; letter-spacing: 0.05em; }
+  .timer-box .time { font-size: 2rem; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 4px; }
+
+  .progress-wrap { margin-bottom: 24px; }
+  .progress-label { display: flex; justify-content: space-between; font-size: 0.85rem; color: #444; margin-bottom: 6px; }
+  .progress-bar-bg { background: #eee; border-radius: 999px; height: 10px; overflow: hidden; }
+  .progress-bar-fill { background: #16a34a; height: 100%; transition: width 0.3s ease; }
+
+  fieldset { border: 1px solid #ddd; border-radius: 8px; padding: 16px; margin-bottom: 16px; }
+  legend { font-weight: 600; padding: 0 6px; }
+  input[type="text"] { width: 100%; box-sizing: border-box; padding: 10px; border: 1px solid #ccc; border-radius: 6px; font-family: inherit; }
+  button { width: 100%; background: #111; color: #fff; border: none; padding: 12px 20px; border-radius: 6px; font-size: 1rem; cursor: pointer; }
+  button:disabled { background: #999; cursor: not-allowed; }
+
+  #result, #banner { margin-top: 16px; padding: 14px 16px; border-radius: 8px; font-size: 0.9rem; }
+  .success { background: #f0fdf4; border: 1px solid #bbf7d0; }
+  .error { background: #fef2f2; border: 1px solid #fecaca; }
+  .info { background: #eff6ff; border: 1px solid #bfdbfe; }
+</style>
+</head>
+<body>
+
+  <h1>🎁 FCFS Giveaway</h1>
+  <div class="subtitle" id="subtitle">Register your Solana wallet before time runs out.</div>
+
+  <div class="timer-box">
+    <div class="label">Time remaining</div>
+    <div class="time" id="countdown">--:--:--</div>
+  </div>
+
+  <div class="progress-wrap">
+    <div class="progress-label">
+      <span>Registered</span>
+      <span id="progressText">0 / 0</span>
+    </div>
+    <div class="progress-bar-bg">
+      <div class="progress-bar-fill" id="progressFill" style="width:0%"></div>
+    </div>
+  </div>
+
+  <div id="banner" class="info" style="display:none;"></div>
+
+  <form id="registerForm">
+    <fieldset>
+      <legend>Your Solana wallet address</legend>
+      <input type="text" name="walletAddress" id="walletAddress" placeholder="e.g. 7xKXtg2CW87d97..." required pattern="[1-9A-HJ-NP-Za-km-z]{32,44}" />
+    </fieldset>
+    <button type="submit" id="submitBtn">Register</button>
+  </form>
+
+  <div id="result" style="display:none;"></div>
+
+<script>
+  const countdownEl = document.getElementById('countdown');
+  const progressText = document.getElementById('progressText');
+  const progressFill = document.getElementById('progressFill');
+  const banner = document.getElementById('banner');
+  const form = document.getElementById('registerForm');
+  const submitBtn = document.getElementById('submitBtn');
+  const resultDiv = document.getElementById('result');
+  const subtitle = document.getElementById('subtitle');
+
+  let endsAtMs = null;
+  let countdownTimer = null;
+
+  function formatDuration(ms) {
+    if (ms <= 0) return '00:00:00';
+    const totalSeconds = Math.floor(ms / 1000);
+    const h = String(Math.floor(totalSeconds / 3600)).padStart(2, '0');
+    const m = String(Math.floor((totalSeconds % 3600) / 60)).padStart(2, '0');
+    const s = String(totalSeconds % 60).padStart(2, '0');
+    return `${h}:${m}:${s}`;
+  }
+
+  function tickCountdown() {
+    if (endsAtMs === null) return;
+    const remaining = endsAtMs - Date.now();
+    countdownEl.textContent = formatDuration(remaining);
+    if (remaining <= 0) {
+      clearInterval(countdownTimer);
+      loadStatus(); // refresh to pick up distribution result
+    }
+  }
+
+  function setFormDisabled(disabled, reasonText) {
+    submitBtn.disabled = disabled;
+    document.getElementById('walletAddress').disabled = disabled;
+    if (reasonText) {
+      banner.style.display = 'block';
+      banner.className = 'info';
+      banner.textContent = reasonText;
+    } else {
+      banner.style.display = 'none';
+    }
+  }
+
+  async function loadStatus() {
+    const res = await fetch('/api/status');
+    const data = await res.json();
+
+    endsAtMs = new Date(data.endsAt).getTime();
+    clearInterval(countdownTimer);
+    if (!data.distributed) {
+      countdownTimer = setInterval(tickCountdown, 1000);
+      tickCountdown();
+    }
+
+    progressText.textContent = `${data.registeredCount} / ${data.maxWallets}`;
+    progressFill.style.width = `${Math.min(100, (data.registeredCount / data.maxWallets) * 100)}%`;
+
+    subtitle.textContent = `Register your Solana wallet to receive $${data.rewardAmountUsd.toFixed(2)} USDC` +
+      (data.dryRun ? ' (preview mode — no real payout yet)' : ' once the timer ends.');
+
+    if (data.distributed) {
+      countdownEl.textContent = '00:00:00';
+      form.style.display = 'none';
+      const paidCount = (data.distributionResults || []).filter((r) => r.paid).length;
+      banner.style.display = 'block';
+      banner.className = 'success';
+      banner.textContent = data.dryRun
+        ? `Giveaway ended. (Preview mode) ${data.distributionResults.length} wallet(s) would have received $${data.rewardAmountUsd.toFixed(2)} USDC each.`
+        : `Giveaway ended. Rewards sent to ${paidCount} of ${data.distributionResults.length} registered wallet(s).`;
+    } else if (data.quotaFull) {
+      setFormDisabled(true, 'Quota is full. Waiting for the timer to end before rewards are distributed.');
+    } else {
+      setFormDisabled(false, null);
+    }
+  }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Registering...';
+
+    const walletAddress = document.getElementById('walletAddress').value.trim();
+
+    try {
+      const response = await fetch('/api/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ walletAddress }),
+      });
+      const data = await response.json();
+
+      resultDiv.style.display = 'block';
+      if (response.ok) {
+        resultDiv.className = 'success';
+        resultDiv.textContent = data.message;
+        form.style.display = 'none';
+      } else {
+        resultDiv.className = 'error';
+        resultDiv.textContent = data.error;
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Register';
+      }
+      loadStatus();
+    } catch (err) {
+      resultDiv.style.display = 'block';
+      resultDiv.className = 'error';
+      resultDiv.textContent = 'Could not connect to the server. Please try again.';
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Register';
+    }
+  });
+
+  loadStatus();
+  setInterval(loadStatus, 15000); // keep progress/quota in sync across visitors
+</script>
+</body>
+</html>

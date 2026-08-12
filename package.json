@@ -6,7 +6,8 @@
     "hello-world": "pnpm --filter paybox-hello-world start",
     "multi-dca": "pnpm --filter paybox-multi-dca start",
     "rebalancer": "pnpm --filter paybox-rebalancer start",
-    "survey-rewards": "pnpm --filter paybox-survey-rewards start"
+    "survey-rewards": "pnpm --filter paybox-survey-rewards start",
+    "fcfs": "pnpm --filter paybox-fcfs start"
   },
   "engines": {
     "node": ">=18"
