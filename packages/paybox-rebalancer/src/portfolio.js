@@ -1,8 +1,5 @@
 import { EVM_TOKENS, SOL_TOKENS, isSameToken } from './tokens.js';
 
-// The exact field names returned by getPortfolio() can vary by SDK
-// version. These helpers check a few common shapes — if your holdings
-// aren't matching, log the raw portfolio and adjust these.
 function resolveHoldingAddress(item) {
   return item.contractAddress ?? item.tokenAddress ?? item.mint ?? item.address ?? 'native';
 }

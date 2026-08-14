@@ -7,7 +7,8 @@
     "multi-dca": "pnpm --filter paybox-multi-dca start",
     "rebalancer": "pnpm --filter paybox-rebalancer start",
     "survey-rewards": "pnpm --filter paybox-survey-rewards start",
-    "fcfs": "pnpm --filter paybox-fcfs start"
+    "fcfs": "pnpm --filter paybox-fcfs start",
+    "cli": "pnpm --filter paybox-cli start"
   },
   "engines": {
     "node": ">=18"

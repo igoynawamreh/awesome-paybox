@@ -70,11 +70,6 @@ export function buildPlan(orders, usdcBalances) {
 /**
  * Executes every order via request_swap (USDC → coin), skipping any
  * chain whose USDC balance wasn't sufficient.
- *
- * NOTE: `paybox.requestSwap` / `paybox.listCredentials` are assumed to
- * mirror the PayBox MCP tool's `request_swap` / `list_credentials`
- * shape. Verify against your installed @paybox-sh/sdk before relying
- * on this with DRY_RUN=false.
  */
 export async function executePlan({ paybox, plan, config, credentials }) {
   const results = [];

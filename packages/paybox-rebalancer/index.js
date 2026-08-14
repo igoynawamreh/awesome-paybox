@@ -38,7 +38,6 @@ function printActions(plan) {
 }
 
 async function findCredentials(paybox, config) {
-  // NOTE: assumed to mirror the PayBox MCP tool's `list_credentials`.
   const { credentials } = await paybox.listCredentials();
 
   const evmCredential = credentials.find(

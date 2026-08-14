@@ -47,10 +47,6 @@ function fractionOf(holding, usdAmount) {
 /**
  * Executes one chain's plan via request_swap: sells first (raising
  * USDC on this chain), then buys drawing from that same USDC pool.
- *
- * NOTE: `paybox.requestSwap` is assumed to mirror the PayBox MCP
- * tool's `request_swap` shape. Verify against your installed
- * @paybox-sh/sdk before running with DRY_RUN=false.
  */
 export async function executeChainPlan({ paybox, plan, holdings, tokens, credentialId, slippageBps }) {
   const results = [];

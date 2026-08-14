@@ -4,12 +4,6 @@ const USDC_DECIMALS = 6;
 
 let cachedCredentialId = null;
 
-/**
- * NOTE: `paybox.listCredentials` / `paybox.requestTransfer` are
- * assumed to mirror the PayBox MCP tool's `list_credentials` /
- * `request_transfer` shape. Verify against your installed
- * @paybox-sh/sdk before running with DRY_RUN=false.
- */
 async function getPayerCredentialId(paybox, config) {
   if (cachedCredentialId) return cachedCredentialId;
 
